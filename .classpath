@@ -29,6 +29,5 @@
 		</attributes>
 	</classpathentry>
 	<classpathentry kind="lib" path="/home/milen/work/workspaces/tests-spring/3DTicTacToe"/>
-	<classpathentry combineaccessrules="false" kind="src" path="/3DTicTacToe"/>
 	<classpathentry kind="output" path="target/classes"/>
 </classpath>

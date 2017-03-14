@@ -1,6 +1,9 @@
 package tictactoe.game;
 
+import java.util.Collections;
 import java.util.List;
+
+import org.springframework.scripting.bsh.BshScriptUtils.BshExecutionException;
 
 import tictactoe.game.model.Cube;
 import tictactoe.game.model.Point3D;
@@ -9,6 +12,7 @@ import tictactoe.game.model.Point3D;
 public class Computer  implements Player {
 
 	public static final char MARK = 'O'; 
+	private static int itcount = 0;
 	private Cube cube;
 	
 	public Computer(Cube cube) {
@@ -24,93 +28,147 @@ public class Computer  implements Player {
 	
 	private Point3D getNextMove(Cube cube) {
 		Point3D bestMove = new Point3D(-1,-1,-1);
-		int lowestScore = 100000;
+		int bestScore = Integer.MIN_VALUE;
 		List<Point3D> availableMoves = cube.getAvailableMoves();
-		for (Point3D toTest : availableMoves) {
-		//for(int x = 0; x < Cube.CUBE_SIZE; x++) {
-		//	for(int y = 0; y < Cube.CUBE_SIZE; y++) {
-		//		for(int z = 0; z < Cube.CUBE_SIZE; z++) {
-		//			Point3D toTest = new Point3D(x,y,z);
-					if (cube.isFree(toTest)) {
-						cube.setBoxStatus(toTest, Computer.MARK); //?????????/
-						int moveValue = minMax(90, 100000, -100000,true);
-						cube.setFree(toTest);
-						System.out.println(toTest + " value added " + moveValue);
-						if (moveValue < lowestScore) {
-							bestMove = toTest;
-							lowestScore = moveValue;
-						}
-					}
-		//		}
-		//	}
-		}
-		
+		Collections.shuffle(availableMoves);
+		itcount=0;
+		for (Point3D toTest : availableMoves) {			
+			cube.setBoxStatus(toTest, Computer.MARK); 
+			//int currentScore = minMax(2, Integer.MIN_VALUE, Integer.MAX_VALUE,false);
+			int currentScore = minimax2(3,Human.MARK, Integer.MIN_VALUE, Integer.MAX_VALUE);
+			cube.setFree(toTest);
+			System.out.println(toTest + " value added " + currentScore);
+			if (currentScore > bestScore) {
+				bestMove = toTest;
+				bestScore = currentScore;
+			}			
+		}	
+		System.out.println("Picked move" + bestMove + " Score "+ bestScore);
 		return bestMove;
 	}
 
-	private int minMax(int depth, int a, int b, boolean isMaximizer) {
-		int currentScore = cube.evaluate();		
-		
-		if (currentScore == 1000 || currentScore == -1000) {
-			System.out.println("Depth " + depth + " score " + currentScore );
+	private int minMax(int depth, int a, int b, boolean isMaximizer) {					
+		List<Point3D> availableMoves = cube.getAvailableMoves();
+	//	Collections.shuffle(availableMoves);
+		itcount++;
+		int bestScore = isMaximizer ? Integer.MIN_VALUE : Integer.MAX_VALUE;
+		int currentScore = cube.evaluate();
+		if (availableMoves.isEmpty()  || depth == 0) {
 			return currentScore;
 		}
-		if (depth == 0) {
-			//System.out.println("Current score : "+ currentScore);
-			return currentScore;
-		}
-		if (cube.hasMoreMoves() == false) {
-			System.out.println("hasMoreMoves false "+0);
-			return 0;
-		}
-		
-		if (!isMaximizer) {
-			int bestScore = 100000;
-			List<Point3D> availableMoves = cube.getAvailableMoves();
-			for (Point3D toTest : availableMoves) {
-						if (cube.isFree(toTest)) {
-							cube.setBoxStatus(toTest, Computer.MARK);							
-							//System.out.println(cube);		//try{System.in.read();}catch(Exception e){}
-							bestScore = Math.min(bestScore,minMax(depth-1,a,b, !isMaximizer));
-							bestScore = bestScore+(depth*100);
-							//System.out.println("bestScore MAX:"+ bestScore);
-							a = Math.min(a, bestScore);
-							cube.setFree(toTest);						
-							if (b <= a) 
-								break;							
+		else {	
+			if (!isMaximizer) {	
+				for (Point3D toTest : availableMoves) {
+						cube.setBoxStatus(toTest, Human.MARK);
+						//System.out.println("minimizer: " +  itcount + " @depth "  + depth);		
+												
+						currentScore = minMax(depth-1,a,b, !isMaximizer);
+						cube.setFree(toTest);
+						if (currentScore < b) {
+							b = currentScore;											
+						}
+						//bestScore = bestScore-(depth*100);												
+						if (a >= b) 
+							break;
 				}
-				if (b <= a) 
-					break;
-			}	
-			return a;
-			//return bestScore;
-		}
-		else {
-			int bestScore = -100000;
-
-			List<Point3D> availableMoves = cube.getAvailableMoves();
-			for (Point3D toTest : availableMoves) {
-						if (cube.isFree(toTest)) {
-							cube.setBoxStatus(toTest, Human.MARK);							
-							
-							bestScore = Math.max(bestScore,minMax(depth-1,a,b, !isMaximizer));
-							bestScore = bestScore-(depth*100);
-						//	System.out.println("bestScore MIN:"+ bestScore);
-							b = Math.max(b,bestScore);
-							cube.setFree(toTest);
-							
-							if (b <= a) 
-								break;					
-				}
-				if (b <= a) 
-					break;					
-
+				return b;
+				//return bestScore;
 			}
-			return b;
-		//	return bestScore;
+			else {
+				for (Point3D toTest : availableMoves) {
+						cube.setBoxStatus(toTest, Computer.MARK);													
+						//bestScore= Math.min(bestScore,minMax(depth-1,a,b, !isMaximizer));
+						
+						//System.out.println("maximizer: "+itcount + " @depth "  + depth);
+						
+						currentScore = minMax(depth-1,a,b, !isMaximizer);
+						cube.setFree(toTest);
+						if (currentScore > a) {
+							a = currentScore;														
+						}						
+						//bestScore = bestScore+(depth*100);																		
+						if (a >= b) 
+							break;						
+				}
+				return a;
+				//return bestScore;
+			}
 		}
-		//return 0;
 	}
 
+   private int minimax2(int depth, char player, int alpha, int beta) {		    
+	      List<Point3D> nextMoves = cube.getAvailableMoves();
+	 
+	      // Computer O is maximizing; while Human X is minimizing
+	      int score;		     
+	 
+	      if (nextMoves.isEmpty() || depth == 0) {
+	         // Gameover or depth reached, evaluate score
+	         score = cube.evaluate();
+	         return score;
+
+	      } else {
+	         for (Point3D move : nextMoves) {	            
+	        	cube.setBoxStatus(move, player);
+	            if (player == Computer.MARK) {  // O is maximizing player
+	               score = minimax(depth - 1, Human.MARK, alpha, beta)[0];
+	               if (score > alpha) {
+	                  alpha = score;
+	               }
+	            } else {  // X is minimizing player
+	               score = minimax(depth - 1, Computer.MARK, alpha, beta)[0];
+	               if (score < beta) {
+	                  beta = score;
+	               }
+	            }
+	            // undo move
+	            cube.setFree(move);
+	            // cut-off
+	            if (alpha >= beta) break;
+	         }
+	         int ret = (player == Computer.MARK) ? alpha : beta;
+	         return ret;
+	      }
+	   }
+   
+	   private int[] minimax(int depth, char player, int alpha, int beta) {
+		      // Generate possible next moves in a list of int[2] of {row, col}.
+		      List<Point3D> nextMoves = cube.getAvailableMoves();
+		 
+		      // mySeed is maximizing; while oppSeed is minimizing
+		      int score;
+		      Point3D bestMove = new Point3D(-1, -1, -1);
+		 
+		      if (nextMoves.isEmpty() || depth == 0) {
+		         // Gameover or depth reached, evaluate score
+		         score = cube.evaluate();
+		         return new int[] {score, bestMove.getX(), bestMove.getY(), bestMove.getZ()};
+
+		      } else {
+		         for (Point3D move : nextMoves) {
+		            // try this move for the current "player"
+		        	 cube.setBoxStatus(move, player);
+		            //cells[move[0]][move[1]].content = player;
+		            if (player == Computer.MARK) {  // mySeed (computer) is maximizing player
+		               score = minimax(depth - 1, Human.MARK, alpha, beta)[0];
+		               if (score > alpha) {
+		                  alpha = score;
+		                  bestMove = move;
+		               }
+		            } else {  // oppSeed is minimizing player
+		               score = minimax(depth - 1, Computer.MARK, alpha, beta)[0];
+		               if (score < beta) {
+		                  beta = score;
+		                  bestMove = move;
+		               }
+		            }
+		            // undo move
+		            cube.setFree(move);
+		            // cut-off
+		            if (alpha >= beta) break;
+		         }
+		         return new int[] {(player == Computer.MARK) ? alpha : beta, bestMove.getX(), bestMove.getY(), bestMove.getZ()};
+		      }
+		   }
 	
 }

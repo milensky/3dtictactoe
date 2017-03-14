@@ -147,9 +147,9 @@ window.addEventListener('DOMContentLoaded', function(){
                 } 
                 if (initialState.winner != undefined) {
                 	if (initialState.winner[0] == "1000:1000:1000")
-                		alert("The winner is HUMAN!");
-                	else 
                 		alert("The winner is COMPUTER!");
+                	else 
+                		alert("The winner is HUMAN!");
                 }
             }
 

@@ -2,7 +2,7 @@ package tictactoe.game.model;
 
 import java.util.List;
 
-public class Point3D {
+public class Point3D  {
 	private int x;
 	private int y;
 	private int z;
@@ -66,4 +66,6 @@ public class Point3D {
 		if (this.getX() == p2.getX() && this.getZ() == p2.getZ() )		
 	*/	
 	}
+
+	
 }

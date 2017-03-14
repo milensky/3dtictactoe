@@ -196,13 +196,13 @@ public class Cube implements Serializable {
 			}
 		}		
 		
-		int ret = checkLines(humans, 1000);
+		int ret = checkLines(humans, -1000);
 		if (ret != 0) return ret;
-		ret = checkLines(computers, -1000);
+		ret = checkLines(computers, 1000);
 		if (ret != 0) return ret;
-		ret = checkDiagonals(humans, 1000);
+		ret = checkDiagonals(humans, -1000);
 		if (ret != 0) return ret;
-		ret = checkDiagonals(computers, -1000);
+		ret = checkDiagonals(computers, 1000);
 		if (ret != 0) return ret;
 		
 		return 0;
