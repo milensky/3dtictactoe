@@ -35,7 +35,7 @@ public class Computer  implements Player {
 		for (Point3D toTest : availableMoves) {			
 			cube.setBoxStatus(toTest, Computer.MARK); 
 			//int currentScore = minMax(2, Integer.MIN_VALUE, Integer.MAX_VALUE,false);
-			int currentScore = minimax2(3,Human.MARK, Integer.MIN_VALUE, Integer.MAX_VALUE);
+			int currentScore = minimax2(2,Human.MARK, Integer.MIN_VALUE, Integer.MAX_VALUE);
 			cube.setFree(toTest);
 			System.out.println(toTest + " value added " + currentScore);
 			if (currentScore > bestScore) {
@@ -76,8 +76,7 @@ public class Computer  implements Player {
 			}
 			else {
 				for (Point3D toTest : availableMoves) {
-						cube.setBoxStatus(toTest, Computer.MARK);													
-						//bestScore= Math.min(bestScore,minMax(depth-1,a,b, !isMaximizer));
+						cube.setBoxStatus(toTest, Computer.MARK);					
 						
 						//System.out.println("maximizer: "+itcount + " @depth "  + depth);
 						
@@ -103,20 +102,19 @@ public class Computer  implements Player {
 	      int score;		     
 	 
 	      if (nextMoves.isEmpty() || depth == 0) {
-	         // Gameover or depth reached, evaluate score
 	         score = cube.evaluate();
 	         return score;
 
 	      } else {
 	         for (Point3D move : nextMoves) {	            
 	        	cube.setBoxStatus(move, player);
-	            if (player == Computer.MARK) {  // O is maximizing player
-	               score = minimax(depth - 1, Human.MARK, alpha, beta)[0];
+	            if (player == Computer.MARK) {  // O is the maximizing player
+	               score = minimax2(depth - 1, Human.MARK, alpha, beta);
 	               if (score > alpha) {
 	                  alpha = score;
 	               }
-	            } else {  // X is minimizing player
-	               score = minimax(depth - 1, Computer.MARK, alpha, beta)[0];
+	            } else {  // X is the minimizing player (Human)
+	               score = minimax2(depth - 1, Computer.MARK, alpha, beta);
 	               if (score < beta) {
 	                  beta = score;
 	               }
@@ -131,44 +129,6 @@ public class Computer  implements Player {
 	      }
 	   }
    
-	   private int[] minimax(int depth, char player, int alpha, int beta) {
-		      // Generate possible next moves in a list of int[2] of {row, col}.
-		      List<Point3D> nextMoves = cube.getAvailableMoves();
-		 
-		      // mySeed is maximizing; while oppSeed is minimizing
-		      int score;
-		      Point3D bestMove = new Point3D(-1, -1, -1);
-		 
-		      if (nextMoves.isEmpty() || depth == 0) {
-		         // Gameover or depth reached, evaluate score
-		         score = cube.evaluate();
-		         return new int[] {score, bestMove.getX(), bestMove.getY(), bestMove.getZ()};
-
-		      } else {
-		         for (Point3D move : nextMoves) {
-		            // try this move for the current "player"
-		        	 cube.setBoxStatus(move, player);
-		            //cells[move[0]][move[1]].content = player;
-		            if (player == Computer.MARK) {  // mySeed (computer) is maximizing player
-		               score = minimax(depth - 1, Human.MARK, alpha, beta)[0];
-		               if (score > alpha) {
-		                  alpha = score;
-		                  bestMove = move;
-		               }
-		            } else {  // oppSeed is minimizing player
-		               score = minimax(depth - 1, Computer.MARK, alpha, beta)[0];
-		               if (score < beta) {
-		                  beta = score;
-		                  bestMove = move;
-		               }
-		            }
-		            // undo move
-		            cube.setFree(move);
-		            // cut-off
-		            if (alpha >= beta) break;
-		         }
-		         return new int[] {(player == Computer.MARK) ? alpha : beta, bestMove.getX(), bestMove.getY(), bestMove.getZ()};
-		      }
-		   }
+	
 	
 }
