@@ -31,7 +31,7 @@
     </style>
 </head>
 <body>
-<div style="float:left;width:90%">
+<div style="float:left;width:90%;height:100%;">
     <canvas id="renderCanvas"></canvas>
         </div>
     <div style="float:left;width:10%">
