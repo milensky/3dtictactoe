@@ -121,15 +121,17 @@ public class GameController {
 		Map<Character,List<Point3D>> boxMap = cube.getAllMarkedBoxes();
 		result.put("computer", new ArrayList<>());
 		result.put("human", new ArrayList<>());
-		List<Point3D> marks = boxMap.get(Computer.MARK);
-		for (Point3D p : marks) {
-			result.get("computer").add(new Point3DDTO(p));
-		}
-		marks = boxMap.get(Human.MARK);
+		int cubeValue = cube.evaluate();
+		List<Point3D> marks = boxMap.get(Human.MARK);
 		for (Point3D p : marks) {
 			result.get("human").add(new Point3DDTO(p));
 		}
-		int cubeValue = cube.evaluate();
+		
+		marks = boxMap.get(Computer.MARK);
+		for (Point3D p : marks) {
+			result.get("computer").add(new Point3DDTO(p));
+		}
+		
 		if (cubeValue== 1000 || cubeValue == -1000) {
 			List<Point3DDTO> winner = new ArrayList<>();
 			winner.add(new Point3DDTO(new Point3D(cubeValue,cubeValue,cubeValue)));

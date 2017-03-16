@@ -103,7 +103,6 @@ public class Game {
 			if (coords.length != 3 ) {
 				throw new RuntimeException("Invalid coordinates");
 			}
-		
 			x = Integer.parseInt(coords[0]);
 			y = Integer.parseInt(coords[1]);
 			z = Integer.parseInt(coords[2]);
@@ -117,7 +116,7 @@ public class Game {
 		Point3D move = new Point3D(x,y,z);
 		history.push(human.play(move));
 		history.push(computer.play(null));
-		System.out.println(cube);
+		//System.out.println(cube);
 		return cube;
 	}
 	

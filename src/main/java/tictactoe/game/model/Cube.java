@@ -195,12 +195,12 @@ public class Cube implements Serializable {
 				}				
 			}
 		}		
-		
+		// Check and return human result first in order to give him precedence in evaluation
 		int ret = checkLines(humans, -1000);
 		if (ret != 0) return ret;
-		ret = checkLines(computers, 1000);
-		if (ret != 0) return ret;
 		ret = checkDiagonals(humans, -1000);
+		if (ret != 0) return ret;
+		ret = checkLines(computers, 1000);
 		if (ret != 0) return ret;
 		ret = checkDiagonals(computers, 1000);
 		if (ret != 0) return ret;
