@@ -8,23 +8,6 @@ window.addEventListener('DOMContentLoaded', function(){
 */            };
 
 
-            undo = function() {
-                $.ajax({ 
-                    url:"undo", 
-                    type:'get',    
-                    async: false,
-                    success: function (data) {                    
-                        initialState = data;
-                        console.log(initialState);
-                        //redrawScene(boxarr, materialBoxSelectedHuman, materialBoxSelectedComputer)
-                    },
-                    error : function(data) {
-                        console.log("Error" + data)  
-                   }
-                });            	
-            }            
-            
-            
             $.ajax({ 
                 url:"loadgame", 
                 type:'get',    
@@ -44,6 +27,10 @@ window.addEventListener('DOMContentLoaded', function(){
             // load the 3D engine
             var engine = new BABYLON.Engine(canvas, true);
             
+            var boxarr;
+            var materialBox;
+            var materialBoxSelectedHuman;
+            var materialBoxSelectedComputer;
             // createScene function that creates and return the scene
             var createScene = function () {
                 var scene = new BABYLON.Scene(engine);
@@ -56,19 +43,19 @@ window.addEventListener('DOMContentLoaded', function(){
                 var light = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), scene);
                 light.state="on";
                                            
-                var materialBox = new BABYLON.StandardMaterial("texture1", scene);
+                materialBox = new BABYLON.StandardMaterial("texture1", scene);
                 materialBox.diffuseColor = new BABYLON.Color3(0, 1, 0);//Green
                 materialBox.alpha = 0.25;
               
-                var materialBoxSelectedHuman = new BABYLON.StandardMaterial("texture1", scene);
+                materialBoxSelectedHuman = new BABYLON.StandardMaterial("texture1", scene);
                 materialBoxSelectedHuman.diffuseColor = new BABYLON.Color3(1, 0, 0);//Red
                 materialBoxSelectedHuman.alpha = 0.25;
                 
-                var materialBoxSelectedComputer = new BABYLON.StandardMaterial("texture1", scene);
+                materialBoxSelectedComputer = new BABYLON.StandardMaterial("texture1", scene);
                 materialBoxSelectedComputer.diffuseColor = new BABYLON.Color3(0, 0, 1);//Blue
                 materialBoxSelectedComputer.alpha = 0.25;
                             
-                var boxarr=new Array();
+                boxarr=new Array();
                 boxarr[0] = new Array();
                 boxarr[1] = new Array();
                 boxarr[2] = new Array();
@@ -112,7 +99,7 @@ window.addEventListener('DOMContentLoaded', function(){
                                         success: function (data) {                                            
                                             initialState = data;
                                             console.log(initialState);
-                                            redrawScene(boxarr,materialBoxSelectedHuman,materialBoxSelectedComputer);
+                                            redrawScene(boxarr,materialBox,materialBoxSelectedHuman,materialBoxSelectedComputer);
                                          },
                                          error : function(data) {
                                                initialState = {}
@@ -139,15 +126,19 @@ window.addEventListener('DOMContentLoaded', function(){
             // call the createScene function
             var scene = createScene();
             
-            var redrawScene = function(boxarr,materialBoxSelectedHuman,materialBoxSelectedComputer) {                   
+            var redrawScene = function(boxarr,matarialBox,materialBoxSelectedHuman,materialBoxSelectedComputer) {                   
             	for( x=0; x<4;x++) {                
                 	for( y=0; y<4;y++) {                
                             for( z=0; z<4;z++) {
-                            	b = boxarr[x][y][z];
+                            	b = boxarr[x][y][z];                      
+                            	
+                            	b.material = materialBox;
+                            	b.clicked = false;
+                            	
                             	if (initialState.winner != undefined) {
                             		b.clicked = true;
                             	}
-                                                        
+                            	
                                 for(a in initialState.human) {                                  		
                                     if (b.id === initialState.human[a]) {                                        
                                         b.material = materialBoxSelectedHuman;
@@ -180,4 +171,23 @@ window.addEventListener('DOMContentLoaded', function(){
             window.addEventListener('resize', function(){
                 engine.resize();
             });
-        });
+
+            undo = function() {
+                $.ajax({ 
+                    url:"undo", 
+                    type:'get',    
+                    async: false,
+                    success: function (data) {                    
+                        initialState = data;
+                        console.log(initialState);
+                        redrawScene(
+                        		boxarr, materialBox, materialBoxSelectedHuman, 
+                        		materialBoxSelectedComputer);
+                    },
+                    error : function(data) {
+                        console.log("Error" + data)  
+                   }
+                });            	
+            }            
+
+});
