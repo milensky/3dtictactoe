@@ -35,7 +35,10 @@
     <canvas id="renderCanvas"></canvas>
         </div>
     <div style="float:left;width:10%">
-	<a href="newgame">New Game</a>
+    
+	<a href="newgame">New Game</a><br/>
+	<a onclick="window.undo();">Undo move</a>
+	
 	<br/>
 	<form id="logoutForm" method="POST" action="${contextPath}/logout">
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>

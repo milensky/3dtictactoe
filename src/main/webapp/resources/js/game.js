@@ -1,5 +1,5 @@
         /* global BABYLON */
-
+var undo;
 window.addEventListener('DOMContentLoaded', function(){
            
             var initialState = {
@@ -7,6 +7,24 @@ window.addEventListener('DOMContentLoaded', function(){
                 computer: {0:"2:2:1",1:"2:3:2",2:"1:2:1"}
 */            };
 
+
+            undo = function() {
+                $.ajax({ 
+                    url:"undo", 
+                    type:'get',    
+                    async: false,
+                    success: function (data) {                    
+                        initialState = data;
+                        console.log(initialState);
+                        //redrawScene(boxarr, materialBoxSelectedHuman, materialBoxSelectedComputer)
+                    },
+                    error : function(data) {
+                        console.log("Error" + data)  
+                   }
+                });            	
+            }            
+            
+            
             $.ajax({ 
                 url:"loadgame", 
                 type:'get',    
@@ -59,7 +77,7 @@ window.addEventListener('DOMContentLoaded', function(){
                     for( y=0; y<4;y++) {
                 	boxarr[x][y] = new Array();
                             for( z=0; z<4;z++) {                        	
-                        	console.log(x+":"+y+":"+z);
+                        	//console.log(x+":"+y+":"+z);
                         	var b = null;
                         	b = BABYLON.Mesh.CreateBox(""+x+":"+y+":"+z, 1.8, scene,true);                                
                         	b.position.x=x+x*3;

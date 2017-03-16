@@ -16,7 +16,6 @@ public class Game {
 	private final Player human;
 	private final Player computer;
 	private final Stack<Point3D> history;
-	private Point3D humanMove;
 	
 	public static void main(String[] args) {
 		Game game = new Game();
@@ -27,15 +26,15 @@ public class Game {
 	public Game() {		
 		history = new Stack<>();
 		cube = new Cube(GAME_SIZE);
-		human = new Human(cube);
-		computer = new Computer(cube);		
+		human = new Human(cube,history);
+		computer = new Computer(cube,history);		
 	}
 
 	public Game(Cube cube) {
 		this.cube = cube;
 		history = new Stack<>();
-		human = new Human(cube);
-		computer = new Computer(cube);	
+		human = new Human(cube,history);
+		computer = new Computer(cube,history);	
 	}
 	
 	public Game(int cubeSize, Player human, Player computer) {
@@ -45,11 +44,13 @@ public class Game {
 		history = new Stack<>();
 	}
 
-	public void play() {
-		
+	/**
+	 * Play the console version of the game
+	 */
+	public void play() {		
 		int result = 0;
 		do {			
-			while (!human.play(humanMove())) {
+			while (human.play(humanMove()) == null) {
 				System.out.println("Waiting for valid input");
 			}
 			System.out.println(cube);
@@ -69,6 +70,11 @@ public class Game {
 		}	while (result != 1000 || result != -1000);	
 	}
 	
+	/**
+	 * Play a human move and respond
+	 * @param data string input of X, Y and Z separated by colon : X:Y:Z
+	 * @return cube status
+	 */
 	public Cube play(String data) {
 		int x,y,z;
 		x=y=z=0;
@@ -89,8 +95,8 @@ public class Game {
 			throw new RuntimeException("Invalid coordinates");
 		}
 		Point3D move = new Point3D(x,y,z);
-		human.play(move);
-		computer.play(null);
+		history.push(human.play(move));
+		history.push(computer.play(null));
 		System.out.println(cube);
 		return cube;
 	}
@@ -105,7 +111,8 @@ public class Game {
 		int x = s.nextInt();
 		int y = s.nextInt();
 		int z = s.nextInt();
-		Point3D p = new Point3D(x,y,z);		
+		Point3D p = new Point3D(x,y,z);	
+		s.close();
 		return p;
 	}
 
@@ -115,4 +122,16 @@ public class Game {
 		cube.clean();				
 	}
 
+	/**
+	 * Undoes the last 2 moves: computer's and human's
+	 * @return cube status
+	 */
+	public Cube undo() {
+		if (history.size() >= 2) {
+			cube.setFree(history.pop()); // Computer's move
+			cube.setFree(history.pop()); // Human's move
+		}
+		return cube;
+	}
+	
 }

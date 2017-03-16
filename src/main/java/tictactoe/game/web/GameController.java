@@ -67,18 +67,16 @@ public class GameController {
 		Map<String,List<Point3DDTO>> result = new HashMap<>();
 		
 		UserDetails activeUser = (UserDetails) authentication.getPrincipal();
-	
-		tictactoe.game.web.model.User user = userService.findByUsername(activeUser.getUsername());
+		Cube cube = loadGameFromDB(activeUser);
+/*		tictactoe.game.web.model.User user = userService.findByUsername(activeUser.getUsername());
 		String game = user.getGame();
-		Cube cube = new Cube(4);
+		//Cube cube = new Cube(4);
 		try {
 			cube = new Cube((Box[][][])fromString(game));
-			System.out.println(cube.CUBE_SIZE);
-			System.out.println(cube);
 		} catch (ClassNotFoundException | IOException e) {
 			e.printStackTrace();
 		}
-		cubeToMarkedBoxes(cube, result);
+*/		cubeToMarkedBoxes(cube, result);
 		return result;
 	}
 	
@@ -94,6 +92,33 @@ public class GameController {
 		cube = game.getStatus();
 		cubeToMarkedBoxes(cube, result);
 		UserDetails activeUser = (UserDetails) authentication.getPrincipal();
+		saveGameToDB(activeUser,cube);
+		/*
+		tictactoe.game.web.model.User user = new tictactoe.game.web.model.User();
+		try {
+			user.setGame(toString(cube.getCube()));
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
+		user.setUsername(activeUser.getUsername());		
+		userService.updateGame(user);
+			*/	
+		return result;
+	}
+	
+	private Cube loadGameFromDB(UserDetails activeUser) {
+		tictactoe.game.web.model.User user = userService.findByUsername(activeUser.getUsername());
+		String game = user.getGame();
+		Cube cube = new Cube(4);
+		try {
+			cube = new Cube((Box[][][])fromString(game));
+		} catch (ClassNotFoundException | IOException e) {
+			e.printStackTrace();
+		}
+		return cube;
+	}
+	
+	private void saveGameToDB(UserDetails activeUser,Cube cube) {
 
 		tictactoe.game.web.model.User user = new tictactoe.game.web.model.User();
 		try {
@@ -103,8 +128,7 @@ public class GameController {
 		}
 		user.setUsername(activeUser.getUsername());		
 		userService.updateGame(user);
-				
-		return result;
+			
 	}
 	
 	@RequestMapping("game")
@@ -112,6 +136,17 @@ public class GameController {
 		return "game";
 	}
 
+	@RequestMapping(value="/undo",produces = "application/json")
+	@ResponseBody
+	public Map<String,List<Point3DDTO>> undo(Authentication authentication) {
+		Map<String,List<Point3DDTO>> result = new HashMap<>();
+		Cube cube = game.undo();
+		UserDetails activeUser = (UserDetails) authentication.getPrincipal();
+		saveGameToDB(activeUser, cube);
+		result = cubeToMarkedBoxes(cube, result);
+		return result;
+	}
+	
 	private Map<String,List<Point3DDTO>> cubeToMarkedBoxes(Cube cube,Map<String,List<Point3DDTO>> result) {
 		Map<Character,List<Point3D>> boxMap = cube.getAllMarkedBoxes();
 		result.put("computer", new ArrayList<>());
@@ -133,6 +168,12 @@ public class GameController {
 		return result;
 	}
 
+	/**
+	 * Serialize object
+	 * @param o
+	 * @return
+	 * @throws IOException
+	 */
     private static String toString( Serializable o ) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         ObjectOutputStream oos = new ObjectOutputStream( baos );
@@ -141,6 +182,13 @@ public class GameController {
         return Base64.getEncoder().encodeToString(baos.toByteArray()); 
     }
     
+    /**
+     * Unserialize object
+     * @param s
+     * @return
+     * @throws IOException
+     * @throws ClassNotFoundException
+     */
     private static Object fromString( String s ) throws IOException , ClassNotFoundException {
 		byte [] data = Base64.getDecoder().decode( s );
 		ObjectInputStream ois = new ObjectInputStream( 
