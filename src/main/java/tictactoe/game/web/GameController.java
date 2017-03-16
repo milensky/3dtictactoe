@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import tictactoe.game.Computer;
 import tictactoe.game.Game;
 import tictactoe.game.Human;
+import tictactoe.game.Game.GAME_STRATEGY;
 import tictactoe.game.model.Box;
 import tictactoe.game.model.Cube;
 import tictactoe.game.model.Point3D;
@@ -45,11 +46,21 @@ public class GameController {
 	}
 
 	@RequestMapping("/newgame")
-	public String newGame(Authentication authentication) {
-		UserDetails activeUser = (UserDetails) authentication.getPrincipal();
+	public String newGame(@RequestParam(value="level",required=false) String level,
+			Authentication authentication) {
+		if (authentication == null) {
+			return "redirect:/login";
+		}
+		GAME_STRATEGY strategy;
+		if (level != null && level.equalsIgnoreCase("easy")) {
+			strategy = Game.GAME_STRATEGY.WEAK;
+		}
+		else {
+			strategy = Game.GAME_STRATEGY.FULL;
+		}
 		
-		game.newGame();
-		Cube cube = game.getStatus();
+		Cube cube = game.newGame(strategy);
+		UserDetails activeUser = (UserDetails) authentication.getPrincipal();
 		tictactoe.game.web.model.User user = new tictactoe.game.web.model.User();
 		try {
 			user.setGame(toString(cube.getCube()));
@@ -58,6 +69,7 @@ public class GameController {
 		}
 		user.setUsername(activeUser.getUsername());		
 		userService.updateGame(user);
+		
 		return "redirect:/game";
 	}
 
@@ -68,15 +80,7 @@ public class GameController {
 		
 		UserDetails activeUser = (UserDetails) authentication.getPrincipal();
 		Cube cube = loadGameFromDB(activeUser);
-/*		tictactoe.game.web.model.User user = userService.findByUsername(activeUser.getUsername());
-		String game = user.getGame();
-		//Cube cube = new Cube(4);
-		try {
-			cube = new Cube((Box[][][])fromString(game));
-		} catch (ClassNotFoundException | IOException e) {
-			e.printStackTrace();
-		}
-*/		cubeToMarkedBoxes(cube, result);
+		result = cubeToMarkedBoxes(cube, result);
 		return result;
 	}
 	
@@ -90,46 +94,12 @@ public class GameController {
 			game.play(clicked);
 		}	
 		cube = game.getStatus();
-		cubeToMarkedBoxes(cube, result);
+		result = cubeToMarkedBoxes(cube, result);
 		UserDetails activeUser = (UserDetails) authentication.getPrincipal();
 		saveGameToDB(activeUser,cube);
-		/*
-		tictactoe.game.web.model.User user = new tictactoe.game.web.model.User();
-		try {
-			user.setGame(toString(cube.getCube()));
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		user.setUsername(activeUser.getUsername());		
-		userService.updateGame(user);
-			*/	
 		return result;
 	}
-	
-	private Cube loadGameFromDB(UserDetails activeUser) {
-		tictactoe.game.web.model.User user = userService.findByUsername(activeUser.getUsername());
-		String game = user.getGame();
-		Cube cube = new Cube(4);
-		try {
-			cube = new Cube((Box[][][])fromString(game));
-		} catch (ClassNotFoundException | IOException e) {
-			e.printStackTrace();
-		}
-		return cube;
-	}
-	
-	private void saveGameToDB(UserDetails activeUser,Cube cube) {
 
-		tictactoe.game.web.model.User user = new tictactoe.game.web.model.User();
-		try {
-			user.setGame(toString(cube.getCube()));
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		user.setUsername(activeUser.getUsername());		
-		userService.updateGame(user);
-			
-	}
 	
 	@RequestMapping("game")
 	public String game() {
@@ -197,5 +167,29 @@ public class GameController {
 		ois.close();
 		return o;
 	}
+    
+	private Cube loadGameFromDB(UserDetails activeUser) {
+		tictactoe.game.web.model.User user = userService.findByUsername(activeUser.getUsername());
+		String game = user.getGame();
+		Cube cube = new Cube(4);
+		try {
+			cube = new Cube((Box[][][])fromString(game));
+		} catch (ClassNotFoundException | IOException e) {
+			e.printStackTrace();
+		}
+		return cube;
+	}
+	
+	private void saveGameToDB(UserDetails activeUser,Cube cube) {
 
+		tictactoe.game.web.model.User user = new tictactoe.game.web.model.User();
+		try {
+			user.setGame(toString(cube.getCube()));
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
+		user.setUsername(activeUser.getUsername());		
+		userService.updateGame(user);
+			
+	}
 }

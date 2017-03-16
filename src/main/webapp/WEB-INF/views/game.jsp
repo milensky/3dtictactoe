@@ -36,7 +36,8 @@
         </div>
     <div style="float:left;width:10%">
     
-	<a href="newgame">New Game</a><br/>
+	<a href="newgame?level=easy">New Easy Game</a><br/>
+	<a href="newgame?level=hard">New Hard Game</a><br/>
 	<a role="button" onclick="window.undo();">Undo move</a>
 	
 	<br/>

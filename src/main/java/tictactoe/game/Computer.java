@@ -19,20 +19,20 @@ public class Computer  implements Player {
 	private MinMax minMaxStrategy ;
 	Stack<Point3D> history;
 	
-	public Computer(Cube cube,Stack<Point3D> history) {
-		this.cube = cube;
-		minMaxStrategy= new MinMaxWeak();
-		this.history= history;
-	}
 	
+	public void setMinMaxStrategy(MinMax minMaxStrategy) {
+		this.minMaxStrategy = minMaxStrategy;
+	}
+
 	/**
 	 * 
 	 * @param cube
 	 * @param minMaxStrategy MinMaxWeak algorithm makes mistakes and can be beaten. 
 	 * MinMaxAB play the perfect game
 	 */
-	public Computer(Cube cube, MinMax minMaxStrategy) {
+	public Computer(Cube cube,Stack<Point3D> history, MinMax minMaxStrategy) {
 		this.cube = cube;
+		this.history= history;
 		this.minMaxStrategy = minMaxStrategy;
 	}
 	

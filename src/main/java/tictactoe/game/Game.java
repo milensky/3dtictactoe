@@ -5,6 +5,9 @@ import java.util.Stack;
 
 import org.springframework.stereotype.Component;
 
+import tictactoe.game.ai.MinMax;
+import tictactoe.game.ai.MinMaxAB;
+import tictactoe.game.ai.MinMaxWeak;
 import tictactoe.game.model.Cube;
 import tictactoe.game.model.Point3D;
 
@@ -14,8 +17,11 @@ public class Game {
 	public final static int GAME_SIZE= 4;
 	private final Cube cube;
 	private final Player human;
-	private final Player computer;
+	//TODO : think this over: how is it better to change the strategy of the computer player!
+	private Player computer;
 	private final Stack<Point3D> history;
+	private MinMax minMaxStrategy;
+	public enum GAME_STRATEGY {WEAK,FULL};
 	
 	public static void main(String[] args) {
 		Game game = new Game();
@@ -23,18 +29,32 @@ public class Game {
 	}
 	
 	
-	public Game() {		
+	public Game() {
+		setStrategy(GAME_STRATEGY.FULL);
 		history = new Stack<>();
 		cube = new Cube(GAME_SIZE);
 		human = new Human(cube,history);
-		computer = new Computer(cube,history);		
+		computer = new Computer(cube,history,this.minMaxStrategy);		
 	}
 
-	public Game(Cube cube) {
+	public Game(Cube cube,GAME_STRATEGY strategy) {
 		this.cube = cube;
+		setStrategy(strategy);
 		history = new Stack<>();
 		human = new Human(cube,history);
-		computer = new Computer(cube,history);	
+		computer = new Computer(cube,history,minMaxStrategy);	
+	}
+
+	private void setStrategy(GAME_STRATEGY strategy) {
+		switch (strategy) {
+		case WEAK:
+			this.minMaxStrategy = new MinMaxWeak();
+			break;
+		case FULL:
+			this.minMaxStrategy = new MinMaxAB();
+		break;
+		}
+		this.computer = new Computer(cube,history,minMaxStrategy);
 	}
 	
 	public Game(int cubeSize, Player human, Player computer) {
@@ -117,9 +137,11 @@ public class Game {
 	}
 
 
-	public void newGame() {
+	public Cube newGame(GAME_STRATEGY strategy) {
 		history.clear();
-		cube.clean();				
+		cube.clean();
+		setStrategy(strategy);
+		return cube;
 	}
 
 	/**
