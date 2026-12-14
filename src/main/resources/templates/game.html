@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>3D TicTacToe</title>
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <link th:href="@{/resources/css/bootstrap.min.css}" rel="stylesheet">
+    <link th:href="@{/resources/css/common.css}" rel="stylesheet">
+    <script th:src="@{/resources/js/babylon.custom.js}"></script>
+    <script th:src="@{/resources/js/game.js}"></script>
+    <style>
+        html, body {
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        #renderCanvas {
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .side-panel form {
+            margin: 0 0 6px 0;
+        }
+    </style>
+</head>
+<body>
+<div style="float:left;width:90%;height:100%;">
+    <canvas id="renderCanvas"></canvas>
+</div>
+<div class="side-panel" style="float:left;width:10%">
+    <p th:text="${#authentication.name}"></p>
+    <form method="POST" th:action="@{/newgame(level='easy')}">
+        <button type="submit" class="btn btn-link">New Easy Game</button>
+    </form>
+    <form method="POST" th:action="@{/newgame(level='hard')}">
+        <button type="submit" class="btn btn-link">New Hard Game</button>
+    </form>
+    <button type="button" class="btn btn-link" onclick="window.undo();">Undo move</button>
+    <p id="status"></p>
+    <form method="POST" th:action="@{/logout}">
+        <button type="submit" class="btn btn-link">Log out</button>
+    </form>
+</div>
+</body>
+</html>

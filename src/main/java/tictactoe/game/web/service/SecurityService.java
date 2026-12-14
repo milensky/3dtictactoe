@@ -1,7 +1,10 @@
 package tictactoe.game.web.service;
 
-public interface SecurityService {
-    String findLoggedInUsername();
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
-    void autologin(String username, String password);
+public interface SecurityService {
+
+	/** Authenticates the user and stores the login in the HTTP session. */
+	void autologin(String username, String password, HttpServletRequest request, HttpServletResponse response);
 }

@@ -1,8 +1,7 @@
 package tictactoe.game.model;
 
-import java.io.Serializable;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -10,439 +9,310 @@ import tictactoe.game.Computer;
 import tictactoe.game.Human;
 import tictactoe.game.Player;
 
-public class Cube implements Serializable {
-	
-	/**
-	 * 
-	 */
-	private static final long serialVersionUID = 1L;
+/**
+ * The game board: an N x N x N cube of {@link Box}es addressed as {@code cube[x][y][z]}.
+ */
+public class Cube {
 
-	public final int CUBE_SIZE;
-	
-	private Box[][][] cube;
-	
+	/** Score of a cube in which the human has a complete line. */
+	public static final int HUMAN_WINS = -1000;
+
+	/** Score of a cube in which the computer has a complete line. */
+	public static final int COMPUTER_WINS = 1000;
+
+	private final int size;
+
+	private final Box[][][] cube;
+
+	/** Every straight line of {@code size} cells: rows, columns, pillars, face and space diagonals. */
+	private final List<Point3D[]> lines;
+
 	public Cube(int size) {
-		CUBE_SIZE = size;
-		cube = new Box[CUBE_SIZE][CUBE_SIZE][CUBE_SIZE];
-		for (int x = 0; x < CUBE_SIZE; x++) {
-			for (int y = 0; y < CUBE_SIZE; y++) {
-				for (int z = 0; z < CUBE_SIZE; z++) {
+		this.size = size;
+		this.cube = new Box[size][size][size];
+		for (int x = 0; x < size; x++) {
+			for (int y = 0; y < size; y++) {
+				for (int z = 0; z < size; z++) {
 					cube[x][y][z] = new Box(Player.EMPTY_MARK);
 				}
 			}
 		}
+		this.lines = computeLines(size);
 	}
-	
-	public Cube(Box[][][] cube,int size) {
-		CUBE_SIZE = size;
+
+	/**
+	 * Wraps an existing box array. The array must be a cube (equal length in every dimension).
+	 */
+	public Cube(Box[][][] cube) {
+		this.size = cube.length;
+		for (Box[][] plane : cube) {
+			if (plane.length != size) {
+				throw new IllegalArgumentException("Box array is not a cube");
+			}
+			for (Box[] row : plane) {
+				if (row.length != size) {
+					throw new IllegalArgumentException("Box array is not a cube");
+				}
+			}
+		}
 		this.cube = cube;
+		this.lines = computeLines(size);
+	}
+
+	/**
+	 * Restores a cube from the compact form produced by {@link #toMarks()}.
+	 */
+	public static Cube fromMarks(String marks, int size) {
+		int cells = size * size * size;
+		if (marks == null || marks.length() != cells) {
+			throw new IllegalArgumentException("Expected " + cells + " marks");
+		}
+		Cube result = new Cube(size);
+		int i = 0;
+		for (int x = 0; x < size; x++) {
+			for (int y = 0; y < size; y++) {
+				for (int z = 0; z < size; z++) {
+					char mark = marks.charAt(i++);
+					if (mark != Player.EMPTY_MARK && mark != Human.MARK && mark != Computer.MARK) {
+						throw new IllegalArgumentException("Unknown mark '" + mark + "'");
+					}
+					result.cube[x][y][z].setMark(mark);
+				}
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Compact text form of the cube: one mark per cell in x, y, z order. Used to persist games.
+	 */
+	public String toMarks() {
+		StringBuilder marks = new StringBuilder(size * size * size);
+		for (int x = 0; x < size; x++) {
+			for (int y = 0; y < size; y++) {
+				for (int z = 0; z < size; z++) {
+					marks.append(cube[x][y][z].getMark());
+				}
+			}
+		}
+		return marks.toString();
+	}
+
+	public int getSize() {
+		return size;
 	}
 
 	public Box[][][] getCube() {
 		return cube;
 	}
 
-	public Cube(Box[][][] cube) {
-		CUBE_SIZE = cube[0][0].length;
-		this.cube = cube;
+	/** Returns true if the point lies inside the cube. */
+	public boolean contains(Point3D p) {
+		return p != null && inRange(p.x()) && inRange(p.y()) && inRange(p.z());
 	}
-	
-	/**
-	 * Marks a box as used
-	 * @param coords
-	 * @param mark
-	 */
+
+	/** Marks a box. Points outside the cube are ignored. */
 	public void setBoxStatus(Point3D coords, char mark) {
-		int x = coords.getX();
-		int y = coords.getY();
-		int z = coords.getZ();
-		if (0<=x && x <CUBE_SIZE && 0<=z && y<CUBE_SIZE && 0<=z && z<CUBE_SIZE) {
-			cube[x][y][z].setMark(mark);
+		if (contains(coords)) {
+			box(coords).setMark(mark);
 		}
 	}
-	
-	@Override
-	public String toString() {
-		StringBuilder buff = new StringBuilder("");
-		for (int x = 0; x < CUBE_SIZE; x++) {
-			buff.append("\t{\nX=" + x);
-			for (int y = 0; y < CUBE_SIZE; y++) {
-				buff.append("Y="+ y + "\t\t{ " );
-				for (int z = 0; z < CUBE_SIZE; z++) {
-					//buff.append("Z="+z+ ": ");
-					buff.append(String.valueOf(cube[x][y][z].getMark()));
-					buff.append(", ");
-				}
-				buff.append("}\n");
-			}
-			buff.append("\t}\n");
-		}
-		return buff.toString();
-	}
-	
-	/**
-	 * Returns true if the point is free
-	 * @param point
-	 * @return
-	 */
+
+	/** Returns true if the box is empty. */
 	public boolean isFree(Point3D point) {
-		return cube[point.getX()][point.getY()][point.getZ()].getMark() == Player.EMPTY_MARK;
+		return box(point).getMark() == Player.EMPTY_MARK;
 	}
 
-	/**
-	 * Returns the mark of the box
-	 * @param point
-	 * @return
-	 */
+	/** Returns the mark of the box. */
 	public char getMark(Point3D point) {
-		return cube[point.getX()][point.getY()][point.getZ()].getMark();
-	}
-	
-	/**
-	 * Sets the box empty
-	 * @param point
-	 */
-	public void setFree(Point3D point) {
-		cube[point.getX()][point.getY()][point.getZ()].setMark(Player.EMPTY_MARK);
-	}
-	
-	/**
-	 * Resets the cube
-	 */
-	public void clean() {
-		for (int x = 0; x < CUBE_SIZE; x++) {
-			for (int y = 0; y < CUBE_SIZE; y++) {
-				for (int z = 0; z < CUBE_SIZE; z++) {
-					setFree(new Point3D(x, y, z));
-				}
-			}
-		}		
-	}
-	
-	/**
-	 * Returns true if there are any more free boxes
-	 * @return
-	 */
-	public boolean hasMoreMoves() {
-		boolean result = false;
-		for (int x = 0; x < CUBE_SIZE; x++) {
-			for (int y = 0; y < CUBE_SIZE; y++) {
-				for (int z = 0; z < CUBE_SIZE; z++) {
-					if (cube[x][y][z].getMark() == Player.EMPTY_MARK)
-						result = true;
-				}
-			}
-		}		
-		return result;
+		return box(point).getMark();
 	}
 
-	/**
-	 * Returns a map of the marked boxes
-	 * @return
-	 */
-	public Map<Character,List<Point3D>> getAllMarkedBoxes() {
-		Map<Character,List<Point3D>> result = new HashMap<>();
-		result.put(Computer.MARK, new ArrayList<>());
-		result.put(Human.MARK, new ArrayList<>());
-		for (int x = 0; x < CUBE_SIZE; x++) {
-			for (int y = 0; y < CUBE_SIZE; y++) {
-				for (int z = 0; z < CUBE_SIZE; z++) {
-					if (cube[x][y][z].getMark() == Human.MARK) {
-						result.get(Human.MARK).add(new Point3D(x, y, z));
-					}
-					else if (cube[x][y][z].getMark() == Computer.MARK) {
-						result.get(Computer.MARK).add(new Point3D(x, y, z));
+	/** Empties the box. */
+	public void setFree(Point3D point) {
+		box(point).setMark(Player.EMPTY_MARK);
+	}
+
+	/** Empties every box. */
+	public void clean() {
+		forEachPoint(p -> setFree(p));
+	}
+
+	/** Copies all marks from another cube of the same size. */
+	public void copyFrom(Cube other) {
+		if (other.size != size) {
+			throw new IllegalArgumentException("Cube sizes differ");
+		}
+		forEachPoint(p -> box(p).setMark(other.getMark(p)));
+	}
+
+	/** Returns true if there are any free boxes left. */
+	public boolean hasMoreMoves() {
+		for (Box[][] plane : cube) {
+			for (Box[] row : plane) {
+				for (Box box : row) {
+					if (box.getMark() == Player.EMPTY_MARK) {
+						return true;
 					}
 				}
 			}
-		}	
-		return result;
+		}
+		return false;
 	}
-	
-	/**
-	 * Returns a list of all free boxes 
-	 * @return 
-	 */
-	public List<Point3D> getAvailableMoves() {
-		List<Point3D> ret = new ArrayList<>();
-		for (int x = 0; x < CUBE_SIZE; x++) {
-			for (int y = 0; y < CUBE_SIZE; y++) {
-				for (int z = 0; z < CUBE_SIZE; z++) {
-					if (cube[x][y][z].getMark() == Player.EMPTY_MARK)
-						ret.add(new Point3D(x,y,z));
-				}
-			}
-		}		
-		return ret;
+
+	/** Returns true if no box has been marked yet. */
+	public boolean isEmpty() {
+		return getAvailableMoves().size() == size * size * size;
 	}
-	
-	/**
-	 * Returns the score of the cube;
-	 * @return
-	 */
-	public int evaluate() {
+
+	/** Returns the marked boxes of each player, keyed by the player's mark. */
+	public Map<Character, List<Point3D>> getAllMarkedBoxes() {
 		List<Point3D> humans = new ArrayList<>();
 		List<Point3D> computers = new ArrayList<>();
-		for (int x = 0; x < CUBE_SIZE; x++) {
-			for (int y = 0; y < CUBE_SIZE; y++) {		
-				for (int z = 0; z < CUBE_SIZE; z++) {
-					if (cube[x][y][z].getMark() == Computer.MARK) {						
-						computers.add(new Point3D(x,y,z));
+		forEachPoint(p -> {
+			char mark = getMark(p);
+			if (mark == Human.MARK) {
+				humans.add(p);
+			}
+			else if (mark == Computer.MARK) {
+				computers.add(p);
+			}
+		});
+		return Map.of(Human.MARK, humans, Computer.MARK, computers);
+	}
+
+	/** Returns all free boxes. */
+	public List<Point3D> getAvailableMoves() {
+		List<Point3D> moves = new ArrayList<>();
+		forEachPoint(p -> {
+			if (isFree(p)) {
+				moves.add(p);
+			}
+		});
+		return moves;
+	}
+
+	/**
+	 * Scores the cube: {@link #HUMAN_WINS} if the human has a complete line, otherwise
+	 * {@link #COMPUTER_WINS} if the computer has one, otherwise 0. The human is checked first.
+	 */
+	public int evaluate() {
+		if (hasCompleteLine(Human.MARK)) {
+			return HUMAN_WINS;
+		}
+		if (hasCompleteLine(Computer.MARK)) {
+			return COMPUTER_WINS;
+		}
+		return 0;
+	}
+
+	/** Number of distinct winning lines in this cube (76 for the 4x4x4 game). */
+	public int lineCount() {
+		return lines.size();
+	}
+
+	/** All winning lines; exposed for tests. */
+	List<Point3D[]> lines() {
+		return Collections.unmodifiableList(lines);
+	}
+
+	private boolean hasCompleteLine(char mark) {
+		for (Point3D[] line : lines) {
+			boolean complete = true;
+			for (Point3D p : line) {
+				if (getMark(p) != mark) {
+					complete = false;
+					break;
+				}
+			}
+			if (complete) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static List<Point3D[]> computeLines(int size) {
+		List<Point3D[]> result = new ArrayList<>();
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dy = -1; dy <= 1; dy++) {
+				for (int dz = -1; dz <= 1; dz++) {
+					if (!isCanonicalDirection(dx, dy, dz)) {
+						continue;
 					}
-					else if (cube[x][y][z].getMark() == Human.MARK) {						
-						humans.add(new Point3D(x,y,z));
-					}					
-				}				
-			}
-		}		
-		// Check and return human result first in order to give him precedence in evaluation
-		int ret = checkLines(humans, -1000);
-		if (ret != 0) return ret;
-		ret = checkDiagonals(humans, -1000);
-		if (ret != 0) return ret;
-		ret = checkLines(computers, 1000);
-		if (ret != 0) return ret;
-		ret = checkDiagonals(computers, 1000);
-		if (ret != 0) return ret;
-		
-		return 0;
-	}
-	
-	private int checkDiagonals(List<Point3D> list, int expectedReturn) {
-		
-		for (int z=0; z<CUBE_SIZE; z++) {  
-		int count=0;
-			for (int x=0,y=0; x<CUBE_SIZE&&y<CUBE_SIZE; x++,y++) {			
-			//ok
-				for(Point3D p:list) {
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z) {
-						count++;
+					for (int sx : starts(dx, size)) {
+						for (int sy : starts(dy, size)) {
+							for (int sz : starts(dz, size)) {
+								Point3D[] line = new Point3D[size];
+								for (int i = 0; i < size; i++) {
+									line[i] = new Point3D(sx + i * dx, sy + i * dy, sz + i * dz);
+								}
+								result.add(line);
+							}
+						}
 					}
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
-				}
-			}
-		}	
-		
-		
-		for (int x=0; x<CUBE_SIZE; x++) {
-			int count=0;
-			for (int z=0,y=0; z<CUBE_SIZE&&y<CUBE_SIZE; z++,y++) {
-				for(Point3D p:list) {  //ok
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z)
-						count++;
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
 				}
 			}
 		}
-		
-		for (int x=0; x<CUBE_SIZE; x++) {
-			int count=0;
-			for (int z=0,y=CUBE_SIZE-1; z<CUBE_SIZE&&y>=0; z++,y--) {			
-			//ok
-				for(Point3D p:list) {
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z)
-						count++;
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
-				}
-			}
-		}
-		for (int z=0; z<CUBE_SIZE; z++) {
-			int count=0;	
-			for (int x=0,y=CUBE_SIZE-1; x<CUBE_SIZE&&y>=0; x++,y--) {
-				for(Point3D p:list) {
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z)
-						count++; 
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
-				}
-			}
-		}
-		
-		for (int y=0; y<CUBE_SIZE; y++) {
-			int count=0;
-			for (int x=0,z=0; x<CUBE_SIZE&&z<CUBE_SIZE; x++,z++) {		
-				for(Point3D p:list) {  //ok
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z)
-						count++;
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
-				}
-			}
-		}
-		
-		for (int y=0; y<CUBE_SIZE; y++) {
-			int count=0;
-		for (int x=0,z=CUBE_SIZE-1; x<CUBE_SIZE&&z>=0; x++,z--) {
-			
-			 //ok
-				for(Point3D p:list) {
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z)
-						count++;
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
-				}
-			}
-		}
-		
-		
-		//Cross diagonals
-		int count=0;
-		for (int x=0,y=0,z=CUBE_SIZE-1; x<CUBE_SIZE&&y<CUBE_SIZE&&z>=0; x++,y++,z--) {			
-				for(Point3D p:list) {
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z)
-						count++;
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
-				}
-		}
-		count=0;
-		for (int y=0,z=CUBE_SIZE-1,x=CUBE_SIZE-1; y<CUBE_SIZE&&z>=0&&x>=0; y++,z--,x--) {			
-				for(Point3D p:list) {
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z)
-						count++;
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
-				}
-		}
-		count=0;
-		for (int x=CUBE_SIZE-1,y=0,z=0; y<CUBE_SIZE&&z<CUBE_SIZE&&x>=0; y++,z++,x--) {			
-				for(Point3D p:list) {
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z)
-						count++;
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
-				}
-		}
-		
-		count=0;
-		for (int x=0,z=0,y=0; x<CUBE_SIZE&&z<CUBE_SIZE&&y<CUBE_SIZE; x++,z++,y++) {			
-				for(Point3D p:list) {
-					if(p.getX()==x && p.getY()==y &&p.getZ()==z)
-						count++;
-					if(count == CUBE_SIZE) 
-						return expectedReturn;
-				}
-		}
-		return 0;
+		return result;
 	}
-	
-	private int checkLines(List<Point3D> list, int expectedReturn) {
-		Map<Pair,Integer> map = new HashMap<>(10);
-		for (int i=0; i<list.size(); i++) {
-			Point3D p1 = list.get(i);
-			for (int x=i+1; x < list.size(); x++) {
-				Point3D p2 = list.get(x);
-				if (p1.getX() == p2.getX() && p1.getY() == p2.getY() ) {
-					Pair key = new Pair(p1.getX(),p1.getY(),-1);
-					int value = map.get(key) == null ? 0 : map.get(key)+1;
-					map.put(key, value);
-					if (value == CUBE_SIZE) return expectedReturn;
-				}
-				if (p1.getX() == p2.getX() && p1.getZ() == p2.getZ() ) {
-					Pair key = new Pair(p1.getX(),-1,p1.getZ());
-					int value = map.get(key) == null ? 0 : map.get(key)+1;
-					map.put(key, value);
-					if (value == CUBE_SIZE) return expectedReturn;
-				}
-				if (p1.getZ() == p2.getZ() && p1.getY() == p2.getY() ) {
-					Pair key = new Pair(-1,p1.getY(),p1.getZ());
-					int value = map.get(key) == null ?  0 : map.get(key)+1;
-					map.put(key, value);
-					if (value == CUBE_SIZE) return expectedReturn;
+
+	/** One direction per line: non-zero, with its first non-zero component positive. */
+	private static boolean isCanonicalDirection(int dx, int dy, int dz) {
+		if (dx != 0) {
+			return dx > 0;
+		}
+		if (dy != 0) {
+			return dy > 0;
+		}
+		return dz > 0;
+	}
+
+	private static int[] starts(int direction, int size) {
+		if (direction == 1) {
+			return new int[] { 0 };
+		}
+		if (direction == -1) {
+			return new int[] { size - 1 };
+		}
+		int[] all = new int[size];
+		for (int i = 0; i < size; i++) {
+			all[i] = i;
+		}
+		return all;
+	}
+
+	private void forEachPoint(java.util.function.Consumer<Point3D> action) {
+		for (int x = 0; x < size; x++) {
+			for (int y = 0; y < size; y++) {
+				for (int z = 0; z < size; z++) {
+					action.accept(new Point3D(x, y, z));
 				}
 			}
 		}
-		return 0;
 	}
-	
-/*	
-	public static void main(String[] args) {
-		Box[][][] box = initBox();
-		Cube cube = new Cube(box,3);
-		//System.out.println(cube);
-		//System.out.println(cube.evaluate());
-		Player human = new Human(cube);
-		Player computer = new Computer(cube);
-		int result = 0;
-		do {
-			human.play();
-			System.out.println(cube);
-			result = cube.evaluate();			
-			if (result == 1000) {
-				System.out.println("Game OVER! Winner is HUMAN! "  + result   );
-				break;
-			}
-			computer.play();
-			System.out.println(cube);
-			result = cube.evaluate();
-			if (result == -1000) {
-				System.out.println("Game OVER! Winner is COMPUTER! "  + result   );
-				break;
-			}			
-			System.out.println("Cube status: "  + result);
-		}	while (result != 1000 || result != -1000);	
+
+	private boolean inRange(int value) {
+		return value >= 0 && value < size;
 	}
-*/	
-	private static Box[][][] initBox() {
-		Box _ = new Box(Player.EMPTY_MARK);
-		Box x = new Box(Human.MARK);
-		Box o = new Box(Computer.MARK);
-		
-		Box[][][] box = {
-				// Z=0
-				{ 
-					{ x, o, _ },
-					{ _, o, _ },
-					{ _, o, _ }
-				},
-				//Z=1
-				{
-					{ _, _, _ },
-					{ _, _, _ },
-					{ _, _, _ }
-				},
-				//Z=2
-				{
-					{ _, _, _ },
-					{ _, _, _ },
-					{ _, _, _ }
+
+	private Box box(Point3D p) {
+		return cube[p.x()][p.y()][p.z()];
+	}
+
+	@Override
+	public String toString() {
+		StringBuilder buff = new StringBuilder();
+		for (int x = 0; x < size; x++) {
+			buff.append("X=").append(x).append('\n');
+			for (int y = 0; y < size; y++) {
+				buff.append("  Y=").append(y).append("  ");
+				for (int z = 0; z < size; z++) {
+					buff.append(cube[x][y][z].getMark()).append(' ');
 				}
-		};
-		return box;
-		/*Box[][][] box = {
-			// Z=0
-			{ 
-				{ x,_, _, _ },
-				{ _, _, _, _ },
-				{ _, o, _, _ },
-				{ _, _, _, _ }
-			},
-			//Z=1
-			{
-				{ _, _, _, _ },
-				{ _, x, o, _ },
-				{ _, o, _, _ },
-				{ _, _, _, _ }
-			},
-			//Z=2
-			{
-				{ _, _, _, _ },
-				{ _, _, _, _ },
-				{ _, o, _, _ },
-				{ _, _, _, _ }
-			},
-			//Z=3
-			{
-				{ _, _, _, _ },
-				{ _, _, _, _ },
-				{ _, o, _, _ },
-				{ o, _, _, x }
-			},
-			
-		};
-		return box;*/
+				buff.append('\n');
+			}
+		}
+		return buff.toString();
 	}
 }

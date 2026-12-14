@@ -1,45 +1,45 @@
 package tictactoe.game.web.service;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.context.SecurityContextHolderStrategy;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 
 @Service
-public class SecurityServiceImpl implements SecurityService{
-    @Autowired
-    private AuthenticationManager authenticationManager;
+public class SecurityServiceImpl implements SecurityService {
 
-    @Autowired
-    private UserDetailsService userDetailsService;
+	private static final Logger log = LoggerFactory.getLogger(SecurityServiceImpl.class);
 
-    private static final Logger logger = LoggerFactory.getLogger(SecurityServiceImpl.class);
+	private final AuthenticationManager authenticationManager;
 
-    @Override
-    public String findLoggedInUsername() {
-        Object userDetails = SecurityContextHolder.getContext().getAuthentication().getDetails();
-        if (userDetails instanceof UserDetails) {
-            return ((UserDetails)userDetails).getUsername();
-        }
+	private final SecurityContextRepository securityContextRepository;
 
-        return null;
-    }
+	private final SecurityContextHolderStrategy contextHolder = SecurityContextHolder.getContextHolderStrategy();
 
-    @Override
-    public void autologin(String username, String password) {
-        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-        UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(userDetails, password, userDetails.getAuthorities());
+	public SecurityServiceImpl(AuthenticationManager authenticationManager,
+			SecurityContextRepository securityContextRepository) {
+		this.authenticationManager = authenticationManager;
+		this.securityContextRepository = securityContextRepository;
+	}
 
-        authenticationManager.authenticate(usernamePasswordAuthenticationToken);
-
-        if (usernamePasswordAuthenticationToken.isAuthenticated()) {
-            SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
-            logger.debug(String.format("Auto login %s successfully!", username));
-        }
-    }
+	@Override
+	public void autologin(String username, String password, HttpServletRequest request,
+			HttpServletResponse response) {
+		Authentication authentication = authenticationManager
+			.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(username, password));
+		SecurityContext context = contextHolder.createEmptyContext();
+		context.setAuthentication(authentication);
+		contextHolder.setContext(context);
+		securityContextRepository.saveContext(context, request, response);
+		log.debug("Auto login {} successful", username);
+	}
 }
