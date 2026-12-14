@@ -46,3 +46,6 @@ body {
 .has-error {
     color: red
 }
+.google-login {
+    margin-top: 10px;
+}

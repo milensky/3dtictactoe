@@ -19,8 +19,17 @@ public class User {
 	@Column(nullable = false, unique = true, length = 32)
 	private String username;
 
-	@Column(nullable = false, length = 100)
+	/** BCrypt hash; null for accounts that only sign in with Google. */
+	@Column(length = 100)
 	private String password;
+
+	/** Google account id (the OpenID Connect "sub" claim); null for local accounts. */
+	@Column(name = "google_id", unique = true)
+	private String googleId;
+
+	/** Email reported by Google; informational only, never used to match accounts. */
+	@Column
+	private String email;
 
 	@Transient
 	private String passwordConfirm;
@@ -51,6 +60,22 @@ public class User {
 
 	public void setPassword(String password) {
 		this.password = password;
+	}
+
+	public String getGoogleId() {
+		return googleId;
+	}
+
+	public void setGoogleId(String googleId) {
+		this.googleId = googleId;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	public void setEmail(String email) {
+		this.email = email;
 	}
 
 	public String getPasswordConfirm() {
