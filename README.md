@@ -51,7 +51,18 @@ default and switched on by the `google` profile.
    asked).
 2. Add this **Authorized redirect URI**: `http://localhost:8080/login/oauth2/code/google`
    (for a deployed app, use its own address instead of `http://localhost:8080`).
-3. Start the app with the client's ID and secret:
+3. Give the app the client's ID and secret, either as environment variables (below) or in a
+   local file `config/application-google.properties` in the project folder, which Spring Boot
+   loads automatically and git ignores:
+
+```properties
+spring.security.oauth2.client.registration.google.client-id=...apps.googleusercontent.com
+spring.security.oauth2.client.registration.google.client-secret=...
+```
+
+   Never commit the secret: this repository is public.
+
+4. Start the app:
 
 ```bash
 export GOOGLE_CLIENT_ID=...apps.googleusercontent.com
