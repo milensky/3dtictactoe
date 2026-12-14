@@ -21,6 +21,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 	@Transactional(readOnly = true)
 	public UserDetails loadUserByUsername(String username) {
 		return userRepository.findByUsername(username)
+			// Google-only accounts have no password and cannot use the username/password form.
+			.filter(user -> user.getPassword() != null)
 			.map(user -> org.springframework.security.core.userdetails.User.withUsername(user.getUsername())
 				.password(user.getPassword())
 				.roles("USER")

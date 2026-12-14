@@ -22,7 +22,9 @@ services:
       mariadb:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: mariadb
+      SPRING_PROFILES_ACTIVE: ${APP_PROFILES:-mariadb}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       DB_URL: jdbc:mariadb://mariadb:3306/tictactoe
       DB_USERNAME: tictactoe
       DB_PASSWORD: tictactoe

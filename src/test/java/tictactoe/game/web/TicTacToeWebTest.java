@@ -53,7 +53,9 @@ class TicTacToeWebTest {
 
 	@Test
 	void loginAndRegistrationPagesArePublic() throws Exception {
-		mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(view().name("login"));
+		mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(view().name("login"))
+			// Google sign-in only appears with the "google" profile.
+			.andExpect(model().attribute("googleLogin", false));
 		mvc.perform(get("/registration")).andExpect(status().isOk()).andExpect(view().name("registration"));
 		mvc.perform(get("/resources/js/game.js")).andExpect(status().isOk());
 		mvc.perform(get("/actuator/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));

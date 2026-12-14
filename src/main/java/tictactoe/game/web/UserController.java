@@ -3,6 +3,8 @@ package tictactoe.game.web;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -25,10 +27,14 @@ public class UserController {
 
 	private final UserValidator userValidator;
 
-	public UserController(UserService userService, SecurityService securityService, UserValidator userValidator) {
+	private final ObjectProvider<ClientRegistrationRepository> clientRegistrations;
+
+	public UserController(UserService userService, SecurityService securityService, UserValidator userValidator,
+			ObjectProvider<ClientRegistrationRepository> clientRegistrations) {
 		this.userService = userService;
 		this.securityService = securityService;
 		this.userValidator = userValidator;
+		this.clientRegistrations = clientRegistrations;
 	}
 
 	@GetMapping("/registration")
@@ -59,7 +65,13 @@ public class UserController {
 		if (logout != null) {
 			model.addAttribute("message", "You have been logged out successfully.");
 		}
+		model.addAttribute("googleLogin", isGoogleLoginEnabled());
 		return "login";
+	}
+
+	private boolean isGoogleLoginEnabled() {
+		ClientRegistrationRepository registrations = clientRegistrations.getIfAvailable();
+		return registrations != null && registrations.findByRegistrationId("google") != null;
 	}
 
 	@GetMapping({ "/", "/welcome" })
