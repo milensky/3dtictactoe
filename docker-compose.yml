@@ -1,0 +1,33 @@
+# Runs the game against MariaDB:   docker compose up --build
+# Then open http://localhost:8080
+services:
+  mariadb:
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: tictactoe
+      MARIADB_USER: tictactoe
+      MARIADB_PASSWORD: tictactoe
+      MARIADB_ROOT_PASSWORD: change-me
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: mariadb
+      DB_URL: jdbc:mariadb://mariadb:3306/tictactoe
+      DB_USERNAME: tictactoe
+      DB_PASSWORD: tictactoe
+    ports:
+      - "8080:8080"
+
+volumes:
+  mariadb-data:

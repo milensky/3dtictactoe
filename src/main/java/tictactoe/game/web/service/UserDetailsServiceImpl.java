@@ -1,36 +1,30 @@
 package tictactoe.game.web.service;
 
-import tictactoe.game.web.model.Role;
-import tictactoe.game.web.model.User;
-import tictactoe.game.web.repository.UserRepository;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashSet;
-import java.util.Set;
+import tictactoe.game.web.repository.UserRepository;
 
-public class UserDetailsServiceImpl implements UserDetailsService{
-    @Autowired
-    private UserRepository userRepository;
+@Service
+public class UserDetailsServiceImpl implements UserDetailsService {
 
-    @Override
-    @Transactional(readOnly = true)
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = userRepository.findByUsername(username);
+	private final UserRepository userRepository;
 
-        Set<GrantedAuthority> grantedAuthorities = new HashSet<>();
-    /*    for (Role role : user.getRoles()){
-            grantedAuthorities.add(new SimpleGrantedAuthority(role.getName()));
-        }
-        */
+	public UserDetailsServiceImpl(UserRepository userRepository) {
+		this.userRepository = userRepository;
+	}
 
-        grantedAuthorities.add(new SimpleGrantedAuthority("ROLE_USER"));
-        return new org.springframework.security.core.userdetails.User(user.getUsername(), user.getPassword(), grantedAuthorities);
-    }
+	@Override
+	@Transactional(readOnly = true)
+	public UserDetails loadUserByUsername(String username) {
+		return userRepository.findByUsername(username)
+			.map(user -> org.springframework.security.core.userdetails.User.withUsername(user.getUsername())
+				.password(user.getPassword())
+				.roles("USER")
+				.build())
+			.orElseThrow(() -> new UsernameNotFoundException("Unknown user " + username));
+	}
 }

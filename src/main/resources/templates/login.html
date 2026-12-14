@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log in with your account</title>
+    <link th:href="@{/resources/css/bootstrap.min.css}" rel="stylesheet">
+    <link th:href="@{/resources/css/common.css}" rel="stylesheet">
+</head>
+<body>
+<div class="container">
+    <form method="POST" th:action="@{/login}" class="form-signin">
+        <h2 class="form-heading">Log in to 3D TicTacToe</h2>
+
+        <div class="form-group" th:classappend="${error != null} ? 'has-error'">
+            <span th:text="${message}"></span>
+            <input name="username" type="text" class="form-control" placeholder="Username" autofocus="true"/>
+            <input name="password" type="password" class="form-control" placeholder="Password"/>
+            <span th:text="${error}"></span>
+
+            <button class="btn btn-lg btn-primary btn-block" type="submit">Log In</button>
+            <h4 class="text-center"><a th:href="@{/registration}">Create an account</a></h4>
+        </div>
+    </form>
+</div>
+</body>
+</html>

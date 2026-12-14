@@ -1,43 +1,52 @@
 package tictactoe.game.web.validator;
 
-import tictactoe.game.web.model.User;
-import tictactoe.game.web.service.UserService;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.Errors;
 import org.springframework.validation.ValidationUtils;
 import org.springframework.validation.Validator;
 
+import tictactoe.game.web.model.User;
+import tictactoe.game.web.service.UserService;
+
 @Component
 public class UserValidator implements Validator {
-    @Autowired
-    private UserService userService;
 
-    @Override
-    public boolean supports(Class<?> aClass) {
-        return User.class.equals(aClass);
-    }
+	private final UserService userService;
 
-    @Override
-    public void validate(Object o, Errors errors) {
-        User user = (User) o;
+	public UserValidator(UserService userService) {
+		this.userService = userService;
+	}
 
-        ValidationUtils.rejectIfEmptyOrWhitespace(errors, "username", "NotEmpty");
-        if (user.getUsername().length() < 6 || user.getUsername().length() > 32) {
-            errors.rejectValue("username", "Size.userForm.username");
-        }
-        if (userService.findByUsername(user.getUsername()) != null) {
-            errors.rejectValue("username", "Duplicate.userForm.username");
-        }
+	@Override
+	public boolean supports(Class<?> aClass) {
+		return User.class.equals(aClass);
+	}
 
-        ValidationUtils.rejectIfEmptyOrWhitespace(errors, "password", "NotEmpty");
-        if (user.getPassword().length() < 8 || user.getPassword().length() > 32) {
-            errors.rejectValue("password", "Size.userForm.password");
-        }
+	@Override
+	public void validate(Object o, Errors errors) {
+		User user = (User) o;
+		String username = nullToEmpty(user.getUsername());
+		String password = nullToEmpty(user.getPassword());
 
-        if (!user.getPasswordConfirm().equals(user.getPassword())) {
-            errors.rejectValue("passwordConfirm", "Diff.userForm.passwordConfirm");
-        }
-    }
+		ValidationUtils.rejectIfEmptyOrWhitespace(errors, "username", "NotEmpty");
+		if (username.length() < 6 || username.length() > 32) {
+			errors.rejectValue("username", "Size.userForm.username");
+		}
+		else if (userService.exists(username)) {
+			errors.rejectValue("username", "Duplicate.userForm.username");
+		}
+
+		ValidationUtils.rejectIfEmptyOrWhitespace(errors, "password", "NotEmpty");
+		if (password.length() < 8 || password.length() > 32) {
+			errors.rejectValue("password", "Size.userForm.password");
+		}
+
+		if (!password.equals(user.getPasswordConfirm())) {
+			errors.rejectValue("passwordConfirm", "Diff.userForm.passwordConfirm");
+		}
+	}
+
+	private static String nullToEmpty(String s) {
+		return (s != null) ? s : "";
+	}
 }

@@ -1,9 +1,7 @@
 package tictactoe.game;
 
-import java.util.Scanner;
-import java.util.Stack;
-
-import org.springframework.stereotype.Component;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 import tictactoe.game.ai.MinMax;
 import tictactoe.game.ai.MinMaxAB;
@@ -11,132 +9,117 @@ import tictactoe.game.ai.MinMaxWeak;
 import tictactoe.game.model.Cube;
 import tictactoe.game.model.Point3D;
 
-@Component
+/**
+ * One game between a human and the computer. Not thread-safe: the web layer keeps one instance
+ * per HTTP session.
+ */
 public class Game {
 
-	public final static int GAME_SIZE= 4;
-	private final Cube cube;
-	private final Player human;
-	//TODO : think this over: how is it better to change the strategy of the computer player!
-	private Player computer;
-	private final Stack<Point3D> history;
-	private MinMax minMaxStrategy;
-	public enum GAME_STRATEGY {WEAK,FULL};
-	
-	public static void main(String[] args) {
-		Game game = new Game();
-		game.play();
-	}
-	
-	
-	public Game() {
-		setStrategy(GAME_STRATEGY.FULL);
-		history = new Stack<>();
-		cube = new Cube(GAME_SIZE);
-		human = new Human(cube,history);
-		computer = new Computer(cube,history,this.minMaxStrategy);		
-	}
+	public static final int GAME_SIZE = 4;
 
-	public Game(Cube cube,GAME_STRATEGY strategy) {
-		this.cube = cube;
-		setStrategy(strategy);
-		history = new Stack<>();
-		human = new Human(cube,history);
-		computer = new Computer(cube,history,minMaxStrategy);	
-	}
+	/** Computer strength. */
+	public enum Strategy {
 
-	private void setStrategy(GAME_STRATEGY strategy) {
-		switch (strategy) {
-		case WEAK:
-			this.minMaxStrategy = new MinMaxWeak();
-			break;
-		case FULL:
-			this.minMaxStrategy = new MinMaxAB();
-		break;
+		/** Beatable ("easy"). */
+		WEAK,
+		/** Strongest available ("hard"). */
+		FULL;
+
+		public static Strategy fromLevel(String level) {
+			return "easy".equalsIgnoreCase(level) ? WEAK : FULL;
 		}
-		this.computer = new Computer(cube,history,minMaxStrategy);
+
+		MinMax newMinMax() {
+			return (this == WEAK) ? new MinMaxWeak() : new MinMaxAB();
+		}
 	}
-	
-	public Game(int cubeSize, Player human, Player computer) {
-		this.cube = new Cube(cubeSize);
-		this.human = human;
-		this.computer = computer;
-		history = new Stack<>();
+
+	/** Result of the game so far. */
+	public enum Outcome {
+
+		IN_PROGRESS, HUMAN_WON, COMPUTER_WON, DRAW;
+
+		public boolean isOver() {
+			return this != IN_PROGRESS;
+		}
+	}
+
+	private final Cube cube;
+
+	private final Player human;
+
+	private final Deque<Point3D> history = new ArrayDeque<>();
+
+	private Strategy strategy;
+
+	private Player computer;
+
+	public Game() {
+		this(new Cube(GAME_SIZE), Strategy.FULL);
+	}
+
+	public Game(Cube cube, Strategy strategy) {
+		this.cube = cube;
+		this.human = new Human(cube);
+		setStrategy(strategy);
+	}
+
+	private void setStrategy(Strategy strategy) {
+		this.strategy = strategy;
+		this.computer = new Computer(cube, strategy.newMinMax());
 	}
 
 	/**
-	 * Play the console version of the game
-	 */
-	public void play() {		
-		int result = 0;
-		do {			
-			while (human.play(humanMove()) == null) {
-				System.out.println("Waiting for valid input");
-			}
-			System.out.println(cube);
-			result = cube.evaluate();			
-			if (result == 1000) {
-				System.out.println("Game OVER! Winner is HUMAN! "  + result   );
-				break;
-			}
-			computer.play(null);
-			System.out.println(cube);
-			result = cube.evaluate();
-			if (result == -1000) {
-				System.out.println("Game OVER! Winner is COMPUTER! "  + result   );
-				break;
-			}			
-			System.out.println("Cube status: "  + result);
-		}	while (result != 1000 || result != -1000);	
-	}
-	
-	/**
-	 * Play a human move and respond
-	 * @param data string input of X, Y and Z separated by colon : X:Y:Z
-	 * @return cube status
+	 * Plays a human move and, unless that ends the game, the computer's reply.
+	 *
+	 * @param data the human move as {@code "x:y:z"}
+	 * @return the cube after both moves
+	 * @throws IllegalArgumentException if the coordinates are invalid or the cell is taken
+	 * @throws IllegalStateException if the game is already over
 	 */
 	public Cube play(String data) {
-		int x,y,z;
-		x=y=z=0;
-		try {
-			String[] coords = data.split(":");
-			if (coords.length != 3 ) {
-				throw new RuntimeException("Invalid coordinates");
+		return play(Point3D.parse(data));
+	}
+
+	/** See {@link #play(String)}. */
+	public Cube play(Point3D move) {
+		if (getOutcome().isOver()) {
+			throw new IllegalStateException("The game is over");
+		}
+		if (human.play(move) == null) {
+			throw new IllegalArgumentException("Cell " + move + " is not available");
+		}
+		history.push(move);
+		if (!getOutcome().isOver()) {
+			Point3D reply = computer.play(null);
+			if (reply != null) {
+				history.push(reply);
 			}
-			x = Integer.parseInt(coords[0]);
-			y = Integer.parseInt(coords[1]);
-			z = Integer.parseInt(coords[2]);
 		}
-		catch (NumberFormatException e) {
-			throw new RuntimeException("Invalid coordinates");
-		}
-		catch (NullPointerException e) {
-			throw new RuntimeException("Invalid coordinates");
-		}
-		Point3D move = new Point3D(x,y,z);
-		history.push(human.play(move));
-		history.push(computer.play(null));
-		//System.out.println(cube);
 		return cube;
 	}
-	
+
 	public Cube getStatus() {
 		return cube;
 	}
-	
-	private Point3D humanMove() {
-		Scanner s = new Scanner(System.in);
-		System.out.println("C'moon");
-		int x = s.nextInt();
-		int y = s.nextInt();
-		int z = s.nextInt();
-		Point3D p = new Point3D(x,y,z);	
-		s.close();
-		return p;
+
+	public Strategy getStrategy() {
+		return strategy;
 	}
 
+	public Outcome getOutcome() {
+		int score = cube.evaluate();
+		if (score == Cube.HUMAN_WINS) {
+			return Outcome.HUMAN_WON;
+		}
+		if (score == Cube.COMPUTER_WINS) {
+			return Outcome.COMPUTER_WON;
+		}
+		return cube.hasMoreMoves() ? Outcome.IN_PROGRESS : Outcome.DRAW;
+	}
 
-	public Cube newGame(GAME_STRATEGY strategy) {
+	/** Clears the board and starts over against the given strategy. */
+	public Cube newGame(Strategy strategy) {
 		history.clear();
 		cube.clean();
 		setStrategy(strategy);
@@ -144,15 +127,31 @@ public class Game {
 	}
 
 	/**
-	 * Undoes the last 2 moves: computer's and human's
-	 * @return cube status
+	 * Replaces the board with a saved position. Undo history is not saved, so it starts empty.
+	 */
+	public Cube restore(Cube saved) {
+		history.clear();
+		cube.copyFrom(saved);
+		return cube;
+	}
+
+	/** Returns true if no moves have been made in this game instance. */
+	public boolean isFresh() {
+		return history.isEmpty() && cube.isEmpty();
+	}
+
+	/**
+	 * Takes back the human's last move together with the computer's reply to it, if there was one.
 	 */
 	public Cube undo() {
-		if (history.size() >= 2) {
-			cube.setFree(history.pop()); // Computer's move
-			cube.setFree(history.pop()); // Human's move
+		while (!history.isEmpty()) {
+			Point3D last = history.pop();
+			char mark = cube.getMark(last);
+			cube.setFree(last);
+			if (mark == Human.MARK) {
+				break;
+			}
 		}
 		return cube;
 	}
-	
 }
